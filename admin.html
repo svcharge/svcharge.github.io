@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SV Charge | Administração do painel</title>
+<style>
+:root{--ink:#14182c;--ink2:#4b5163;--ink3:#80869a;--line:#e7e3de;--bg:#f7f5f2;--accent:#ef7f16;--accent2:#b85c06;--peach:#fff4e8;
+  --cond:"Arial Narrow","Roboto Condensed","Helvetica Neue Condensed","Nimbus Sans Narrow","DejaVu Sans Condensed",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#fff;border-bottom:4px solid var(--accent);padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--cond);text-transform:uppercase;font-size:20px;margin:0;font-weight:800}
+h1 b{color:var(--accent)}
+header a{margin-left:auto;color:var(--accent2);font-weight:700;text-decoration:none}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:10px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+h2{font-family:var(--cond);text-transform:uppercase;font-size:17px;margin:0 0 8px;font-weight:800}
+h2::before{content:'';display:inline-block;width:5px;height:14px;background:var(--accent);border-radius:2px;margin-right:8px}
+input,button,select{font:inherit}
+input{border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-width:240px}
+button{border:2px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer}
+button.sec{background:#fff;color:var(--accent2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.kpi{background:var(--peach);border-radius:8px;padding:10px}
+.kpi .v{font-family:var(--cond);font-size:28px;font-weight:800}
+.kpi .l{font-size:12px;color:var(--ink2)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+th{background:var(--peach);position:sticky;top:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--ink3);font-size:12.5px}
+.err{color:#b00020;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#app{display:none}
+</style>
+</head>
+<body>
+<header><h1>SV Charge · <b>Administração</b> do painel</h1><a href="./">← Abrir o painel</a></header>
+<main>
+  <div class="card" id="login">
+    <h2>Entrar</h2>
+    <p class="muted">Página restrita ao administrador. Digite a chave definida no registro online (Codigo.gs).</p>
+    <form class="row" id="lf"><input id="k" type="password" placeholder="Chave de administrador" autocomplete="current-password" required><button>Entrar</button></form>
+    <p id="msg" class="muted"></p>
+  </div>
+  <div id="app">
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Resumo</h2><div class="row"><select id="per"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="0">Tudo</option></select><button class="sec" id="rf">Atualizar</button><button class="sec" id="csv">Baixar acessos (CSV)</button><button class="sec" id="out">Sair</button></div></div>
+      <div class="kpis" id="kpis" style="margin-top:10px"></div>
+      <p class="muted" style="margin:8px 0 0">O nome é o que a pessoa digitou ao abrir o painel. “Dispositivo” é um código anônimo gravado no navegador: o mesmo nome em vários dispositivos, ou um dispositivo com vários nomes, merece atenção.</p>
+    </div>
+    <div class="card"><h2>Por pessoa</h2><div class="tw"><table id="tP"></table></div></div>
+    <div class="card"><h2>Acessos recentes</h2><div class="tw" style="max-height:420px"><table id="tA"></table></div></div>
+    <div class="card"><h2>Fotos enviadas</h2><p class="muted">Para tirar uma foto do ar, escreva “não” na coluna “Ativa” da aba Fotos da planilha do registro.</p><div class="tw"><table id="tF"></table></div></div>
+  </div>
+</main>
+<script id="cfg" type="application/json">{"backend_url": "https://script.google.com/macros/s/AKfycbz8ArGulHFny9XOBT4uoOOC2v5Pl87DDtt9rjU5gmRCtQ9UfZPNHfR5VtOgFZxpYX-5/exec"}</script>
+<script>
+const CFG = JSON.parse(document.getElementById('cfg').textContent);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dt = s => s ? new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}) : '';
+let DATA = null;
+function nav(ua){ ua=ua||''; const so=/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iPhone/iPad':/Windows/.test(ua)?'Windows':/Mac OS/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'?';
+  const b=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'?'; return so+' · '+b; }
+async function load(){
+  const k=sessionStorage.getItem('svc-admin'); if(!k) return;
+  const msg=document.getElementById('msg');
+  if(!CFG.backend_url){ msg.innerHTML='<span class="err">O painel ainda não está ligado ao registro online (backend_url vazio em site.config.json).</span>'; return; }
+  msg.textContent='Carregando…';
+  try{
+    const r=await fetch(CFG.backend_url+'?'+new URLSearchParams({acao:'admin', chave:k})).then(r=>r.json());
+    if(r.erro){ sessionStorage.removeItem('svc-admin'); msg.innerHTML='<span class="err">'+esc(r.erro)+'</span>'; return; }
+    DATA=r; msg.textContent=''; document.getElementById('login').style.display='none'; document.getElementById('app').style.display='block'; render();
+  }catch(e){ msg.innerHTML='<span class="err">Não foi possível acessar o registro: '+esc(e.message)+'</span>'; }
+}
+function render(){
+  const d=+document.getElementById('per').value, lim=d?Date.now()-d*864e5:0;
+  const A=DATA.acessos.filter(a=>new Date(a['Data/hora']).getTime()>=lim).sort((a,b)=>new Date(b['Data/hora'])-new Date(a['Data/hora']));
+  const P={}; A.forEach(a=>{ const n=(a['Nome']||'(sem nome)').trim(); const p=P[n]=P[n]||{n, c:0, dev:new Set(), first:a['Data/hora'], last:a['Data/hora'], nav:new Set()}; p.c++; p.dev.add(a['Dispositivo']); p.nav.add(nav(a['Navegador'])); if(a['Data/hora']<p.first) p.first=a['Data/hora']; if(a['Data/hora']>p.last) p.last=a['Data/hora']; });
+  const ps=Object.values(P).sort((a,b)=>b.last.localeCompare(a.last));
+  const devs=new Set(A.map(a=>a['Dispositivo']));
+  document.getElementById('kpis').innerHTML=[[A.length,'acessos'],[ps.length,'pessoas (nomes)'],[devs.size,'dispositivos'],[DATA.fotos.length,'fotos enviadas (total)']].map(k=>'<div class="kpi"><div class="v">'+k[0].toLocaleString('pt-BR')+'</div><div class="l">'+k[1]+'</div></div>').join('');
+  document.getElementById('tP').innerHTML='<tr><th>Nome</th><th>Acessos</th><th>Dispositivos</th><th>Aparelhos</th><th>Primeiro</th><th>Último</th></tr>'+ps.map(p=>'<tr><td><b>'+esc(p.n)+'</b></td><td class="n">'+p.c+'</td><td class="n">'+p.dev.size+'</td><td>'+esc([...p.nav].join(', '))+'</td><td>'+dt(p.first)+'</td><td>'+dt(p.last)+'</td></tr>').join('');
+  document.getElementById('tA').innerHTML='<tr><th>Data/hora</th><th>Nome</th><th>Painel</th><th>Aparelho</th><th>Tela</th><th>Dispositivo</th></tr>'+A.slice(0,300).map(a=>'<tr><td>'+dt(a['Data/hora'])+'</td><td>'+esc(a['Nome'])+'</td><td>'+(a['Painel']==='com'?'Comercial':'Estratégico')+'</td><td>'+esc(nav(a['Navegador']))+'</td><td>'+esc(a['Tela'])+'</td><td class="muted">'+esc(String(a['Dispositivo']).slice(0,8))+'</td></tr>').join('');
+  const F=[...DATA.fotos].sort((a,b)=>String(b['Data/hora']).localeCompare(String(a['Data/hora'])));
+  document.getElementById('tF').innerHTML='<tr><th>Data/hora</th><th>Ponto</th><th>Camada</th><th>Enviada por</th><th>Ativa</th></tr>'+(F.length?F.map(f=>'<tr><td>'+dt(f['Data/hora'])+'</td><td>'+esc(f['Ponto'])+'</td><td>'+esc(f['Camada'])+'</td><td>'+esc(f['Enviada por'])+'</td><td>'+esc(f['Ativa'])+'</td></tr>').join(''):'<tr><td colspan="5" class="muted">Nenhuma foto enviada.</td></tr>');
+}
+document.getElementById('lf').onsubmit=e=>{ e.preventDefault(); sessionStorage.setItem('svc-admin',document.getElementById('k').value); load(); };
+document.getElementById('per').onchange=render;
+document.getElementById('rf').onclick=load;
+document.getElementById('out').onclick=()=>{ sessionStorage.removeItem('svc-admin'); location.reload(); };
+document.getElementById('csv').onclick=()=>{ const cols=['Data/hora','Nome','Dispositivo','Painel','Navegador','Tela','Página']; const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const t='﻿'+cols.join(';')+'\n'+DATA.acessos.map(a=>cols.map(c=>q(a[c])).join(';')).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'})); a.download='acessos-painel-svcharge.csv'; a.click(); };
+load();
+</script>
+</body>
+</html>

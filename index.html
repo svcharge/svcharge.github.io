@@ -1156,8 +1156,18 @@ function recompute(uf){
   if(w.reduce((a,b)=>a+b,0) <= 0){ return false; }
   S.valid[uf] = w.slice();
   CUR[uf] = score(uf, w);
+  savePesos();
   return true;
 }
+/* pesos da última sessão: guardados no navegador de cada pessoa (não vão para o servidor nem afetam os outros) */
+function savePesos(){ try{ localStorage.setItem('svc-pesos', JSON.stringify(S.valid)); }catch(e){} }
+(function loadPesos(){
+  let p=null; try{ p=JSON.parse(localStorage.getItem('svc-pesos')||'null'); }catch(e){}
+  if(!p) return;
+  ['SC','PR'].forEach(uf=>{ const w=p[uf];
+    if(Array.isArray(w) && w.length===D.weights[uf].length && w.every(v=>Number.isInteger(v)&&v>=0&&v<=100) && w.some(v=>v>0)){
+      S.w[uf]=w.slice(); S.valid[uf]=w.slice(); CUR[uf]=score(uf,w); } });
+})();
 function deltaOf(uf,c){
   const b = BASE[uf].map[c], cu = CUR[uf].map[c];
   if(!b||!cu||b.rank==null||cu.rank==null) return null;
@@ -1572,6 +1582,7 @@ function metodologia(){
 <li>Mudança de pesos em SC (Tráfego rodoviário 10→40): ranking e mapa de SC mudaram na hora; o PR ficou inalterado, inclusive na visão SC + PR.</li>
 <li>Mudança no PR (teste do estudo, acima): painel igual à planilha recalculada nos 17 municípios, incluindo a regra de cobertura mínima (Umuarama e Matinhos “Preliminar”).</li>
 <li>Todos os pesos zerados: aviso exibido e último cenário válido mantido. “Restaurar pesos do estudo” volta ao ranking original.</li>
+<li>Os pesos ajustados ficam guardados no navegador de cada pessoa e voltam no próximo acesso pelo mesmo navegador. Não vão para o servidor e não mudam o que os outros usuários veem.</li>
 <li>Arquivo aberto sem rede: nenhuma requisição externa. Tela de 390 px (celular): sem rolagem horizontal; mapa, ranking, pesos e ficha operados por toque.</li>
 </ul>
 <h3>Critérios, direção e pesos do estudo</h3>

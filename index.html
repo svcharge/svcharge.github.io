@@ -1068,8 +1068,8 @@ nav.mobc{display:none}
 </nav>
 </div>
 <div class="modal" id="gate" role="dialog" aria-label="Identificação"><div class="box"><div class="bh"><h2>Bem-vindo</h2></div><div class="bb">
-  <p>Painel de oportunidades da <b>SV Charge</b>. Para continuar, informe seu nome.</p>
-  <form id="gateF"><input id="gateN" required minlength="3" maxlength="60" autocomplete="name" placeholder="Nome e sobrenome" aria-label="Nome e sobrenome"><button class="btn" type="submit">Entrar</button></form>
+  <p>Painel de oportunidades da <b>SV Charge</b>. Para continuar, informe seu nome. Ele fica lembrado neste navegador, então só pedimos uma vez.</p>
+  <form id="gateF"><input id="gateN" required minlength="2" maxlength="60" autocomplete="given-name" placeholder="Seu nome" aria-label="Seu nome"><button class="btn" type="submit">Entrar</button></form>
   <p class="src">Seu nome e a data do acesso ficam registrados para controle interno da SV Charge.</p>
 </div></div></div>
 <div class="modal" id="metModal" role="dialog" aria-label="Metodologia e fontes"><div class="box"><div class="bh"><h2>Metodologia e fontes</h2><button class="x" id="metClose" style="border:0;background:#f0f2f4;border-radius:50%;width:32px;height:32px;font-size:18px" aria-label="Fechar">×</button></div><div class="bb" id="metBody"></div></div></div>
@@ -1849,7 +1849,11 @@ async function upload(p,file){
   if(C.sel===p) renderPhoto(p);
 }
 /* identificação e registro de acessos (só quando o painel está ligado ao registro online) */
-const who=()=>{ try{ return localStorage.getItem('svc-nome')||''; }catch(e){ return ''; } };
+/* nome lembrado neste navegador (localStorage + cookie de 2 anos como reserva): só pergunta no primeiro acesso */
+const who=()=>{ let n=''; try{ n=localStorage.getItem('svc-nome')||''; }catch(e){}
+  if(!n){ const m=document.cookie.match(/(?:^|; )svc-nome=([^;]*)/); if(m){ try{ n=decodeURIComponent(m[1]); localStorage.setItem('svc-nome',n); }catch(e){} } }
+  return n; };
+const guarda=n=>{ try{ localStorage.setItem('svc-nome',n); }catch(e){} try{ document.cookie='svc-nome='+encodeURIComponent(n)+'; max-age=63072000; path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':''); }catch(e){} };
 const dev=()=>{ try{ let d=localStorage.getItem('svc-dev'); if(!d){ d=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); localStorage.setItem('svc-dev',d); } return d; }catch(e){ return 'sem-id'; } };
 function logAccess(){
   if(!CFG.backend_url) return;
@@ -1859,8 +1863,8 @@ function logAccess(){
 function gate(){
   if(!CFG.backend_url || who()){ logAccess(); return; }
   const g=document.getElementById('gate'); g.classList.add('open'); setTimeout(()=>document.getElementById('gateN').focus(),50);
-  document.getElementById('gateF').onsubmit=e=>{ e.preventDefault(); const n=document.getElementById('gateN').value.trim().replace(/\s+/g,' '); if(n.length<3) return;
-    try{ localStorage.setItem('svc-nome',n); }catch(x){} g.classList.remove('open'); logAccess(); };
+  document.getElementById('gateF').onsubmit=e=>{ e.preventDefault(); const n=document.getElementById('gateN').value.trim().replace(/\s+/g,' '); if(n.length<2) return;
+    guarda(n); g.classList.remove('open'); logAccess(); };
 }
 function setCView(v){
   if(v==='met'){ openMet(); return; }
